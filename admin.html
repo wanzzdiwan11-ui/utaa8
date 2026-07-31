@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>whanxAdmin - Live Monitor</title>
+    <!-- Memuat library PeerJS gratis via CDN -->
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #f4f4f9; padding: 20px; }
+        .container { max-width: 500px; margin: 0 auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        video { width: 100%; max-width: 400px; height: 300px; border: 2px solid #ddd; border-radius: 8px; background: #000; object-fit: cover; }
+        #status { font-weight: bold; color: orange; margin-bottom: 15px; display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Ruang Admin</h2>
+        <span id="status">Menghubungkan ke server...</span>
+        <br>
+        <video id="remote-video" autoplay playsinline></video>
+    </div>
+
+    <script>
+        const remoteVideo = document.getElementById('remote-video');
+        const statusText = document.getElementById('status');
+
+        // Admin standby dengan ID tetap "admin-ruang-rahasia"
+        const peer = new Peer('admin-ruang-rahasia');
+
+        peer.on('open', (id) => {
+            statusText.innerText = "Siap! Menunggu user membuka halaman...";
+        });
+
+        peer.on('error', (err) => {
+            if(err.type === 'unavailable-id') {
+                statusText.innerText = "Error: ID admin sudah digunakan di tab/perangkat lain!";
+            } else {
+                statusText.innerText = "Error: " + err.type;
+            }
+        });
+
+        // Saat ada user yang terhubung
+        peer.on('call', (call) => {
+            statusText.innerText = "User terhubung! Menampilkan live video...";
+            statusText.style.color = "green";
+
+            call.answer(); // Jawab panggilan video
+
+            call.on('stream', (remoteStream) => {
+                remoteVideo.srcObject = remoteStream;
+            });
+
+            call.on('close', () => {
+                statusText.innerText = "User telah menutup halaman.";
+                statusText.style.color = "red";
+                remoteVideo.srcObject = null;
+            });
+        });
+    </script>
+</body>
+</html>
